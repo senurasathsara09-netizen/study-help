@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3 Students Study Tracker</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #1d4ed8;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-sizing: border-box;
+    }
+    .save-btn {
+      width: 100%;
+      padding: 11px;
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+    }
+    .box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .ai-box {
+      background: #eff6ff;
+      border: 1px solid #93c5fd;
+      border-radius: 12px;
+      padding: 16px;
+      white-space: pre-line;
+      line-height: 1.6;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 9px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    .del-btn {
+      background: #ef4444;
+      color: #fff;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h2 style="margin-top:0;">Daily Study Hours Tracker (3 Students)</h2>
+      <div class="tabs" id="studentTabs"></div>
+
+      <form id="studyForm">
+        <div class="grid">
+          <div>
+            <label for="studentSelect">Student</label>
+            <select id="studentSelect"></select>
+          </div>
+          <div>
+            <label for="dateInput">Date</label>
+            <input type="date" id="dateInput" required />
+          </div>
+          <div>
+            <label for="phyInput">Physics (hrs)</label>
+            <input type="number" id="phyInput" step="0.25" min="0" max="24" required />
+          </div>
+          <div>
+            <label for="chemInput">Chemistry (hrs)</label>
+            <input type="number" id="chemInput" step="0.25" min="0" max="24" required />
+          </div>
+          <div>
+            <label for="mathInput">Math (hrs)</label>
+            <input type="number" id="mathInput" step="0.25" min="0" max="24" required />
+          </div>
+        </div>
+        <button type="submit" class="save-btn">Save Hours</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3 id="summaryTitle" style="margin-top:0;">Summary</h3>
+      <div class="summary-grid" id="summaryGrid"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">AI Study Message</h3>
+      <div class="ai-box" id="aiBox">තවම දත්ත ඇතුළත් කර නැහැ.</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Saved Logs</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Student</th>
+            <th>Physics</th>
+            <th>Chemistry</th>
+            <th>Math</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const STUDENTS = ["Senura", "Pabasara", "Shavindu"];
+    const STORAGE_KEY = "study_tracker_3_students_v2";
+
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    let currentStudent = STUDENTS[0];
+
+    const tabsEl = document.getElementById("studentTabs");
+    const selectEl = document.getElementById("studentSelect");
+    const dateEl = document.getElementById("dateInput");
+    const formEl = document.getElementById("studyForm");
+    const summaryTitleEl = document.getElementById("summaryTitle");
+    const summaryGridEl = document.getElementById("summaryGrid");
+    const aiBoxEl = document.getElementById("aiBox");
+    const logBodyEl = document.getElementById("logBody");
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    dateEl.value = todayStr();
+
+    function parseLocal(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function weekStart(ref) {
+      const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function sumList(list) {
+      return list.reduce((a, b) => ({
+        phy: a.phy + (Number(b.phy) || 0),
+        chem: a.chem + (Number(b.chem) || 0),
+        math: a.math + (Number(b.math) || 0)
+      }), { phy: 0, chem: 0, math: 0 });
+    }
+
+    function renderTabsAndSelect() {
+      tabsEl.innerHTML = "";
+      selectEl.innerHTML = "";
+      STUDENTS.forEach((s) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `tab-btn ${s === currentStudent ? "active" : ""}`;
+        btn.textContent = s;
+        btn.onclick = () => {
+          currentStudent = s;
+          selectEl.value = s;
+          render();
+        };
+        tabsEl.appendChild(btn);
+
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        selectEl.appendChild(opt);
+      });
+      selectEl.value = currentStudent;
+    }
+
+    function makeCard(label, t) {
+      const total = t.phy + t.chem + t.math;
+      return `
+        <div class="box">
+          <strong>${label}</strong> (Total: ${total} hrs)<br><br>
+          Physics: <b>${t.phy} hrs</b><br>
+          Chemistry: <b>${t.chem} hrs</b><br>
+          Math: <b>${t.math} hrs</b>
+        </div>
+      `;
+    }
+
+    function makeAIMessage(student, todayT, weekT, monthT) {
+      const mTotal = monthT.phy + monthT.chem + monthT.math;
+      const wTotal = weekT.phy + weekT.chem + weekT.math;
+      const base = mTotal > 0 ? monthT : weekT;
+      const period = mTotal > 0 ? "මේ මාසයේ" : "මේ සතියේ";
+
+      if ((mTotal + wTotal) === 0) {
+        return `${student} සඳහා තවම study hours ඇතුළත් කර නැහැ.`;
+      }
+
+      const arr = [
+        { name: "Physics", h: base.phy },
+        { name: "Chemistry", h: base.chem },
+        { name: "Math", h: base.math }
+      ].sort((a, b) => b.h - a.h);
+
+      const high = arr[0];
+      const low = arr[2];
+
+      return `${period} වැඩියෙන්ම වැඩ කරලා තියෙන්නේ ${high.name} (${high.h} hrs) වලට.\n` +
+             `${period} අඩුවෙන්ම වැඩ කරලා තියෙන්නේ ${low.name} (${low.h} hrs) වලට.\n\n` +
+             `AI Advice: ඊළඟ දවස්වල ${low.name} වලට ටිකක් වැඩිපුර කාලය දීලා විෂයන් 3 සමබරව කරන්න.`;
+    }
+
+    function render() {
+      renderTabsAndSelect();
+      summaryTitleEl.textContent = `Summary — ${currentStudent}`;
+
+      const now = new Date();
+      const tStr = todayStr();
+      const wStart = weekStart(now);
+
+      const sLogs = logs.filter((x) => x.student === currentStudent);
+      const todayT = sumList(sLogs.filter((x) => x.date === tStr));
+      const weekT = sumList(sLogs.filter((x) => {
+        const d = parseLocal(x.date);
+        return d >= wStart && d <= now;
+      }));
+      const monthT = sumList(sLogs.filter((x) => {
+        const d = parseLocal(x.date);
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+      }));
+
+      summaryGridEl.innerHTML =
+        makeCard("අද දවස (Today)", todayT) +
+        makeCard("මේ සතිය (This Week)", weekT) +
+        makeCard("මේ මාසය (This Month)", monthT);
+
+      aiBoxEl.textContent = makeAIMessage(currentStudent, todayT, weekT, monthT);
+
+      logBodyEl.innerHTML = "";
+      [...logs].reverse().forEach((item) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.date}</td>
+          <td>${item.student}</td>
+          <td>${item.phy} hrs</td>
+          <td>${item.chem} hrs</td>
+          <td>${item.math} hrs</td>
+          <td><button class="del-btn" onclick="removeItem('${item.id}')">Delete</button></td>
+        `;
+        logBodyEl.appendChild(tr);
+      });
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      currentStudent = selectEl.value;
+      logs.push({
+        id: String(Date.now()) + Math.random().toString(16).slice(2),
+        student: currentStudent,
+        date: dateEl.value,
+        phy: parseFloat(document.getElementById("phyInput").value) || 0,
+        chem: parseFloat(document.getElementById("chemInput").value) || 0,
+        math: parseFloat(document.getElementById("mathInput").value) || 0
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+      render();
+      document.getElementById("phyInput").value = "";
+      document.getElementById("chemInput").value = "";
+      document.getElementById("mathInput").value = "";
+    });
+
+    window.removeItem = function (id) {
+      logs = logs.filter((x) => x.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
+      render();
+    };
+
+    render();
+  </script>
+</body>
+</html>
